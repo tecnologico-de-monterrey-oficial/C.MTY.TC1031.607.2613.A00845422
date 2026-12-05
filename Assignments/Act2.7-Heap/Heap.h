@@ -1,74 +1,50 @@
 #ifndef Heap_h
 #define Heap_h
 
+#include <iostream>
+#include <stdexcept>
 #include <vector>
 
+// Esta clase funciona como un MaxHeap: el valor mayor tiene prioridad.
 template <typename T>
 class Heap {
 private:
-    vector<T> heap;
+    std::vector<T> heap;
+
+    // Intercambia dos elementos de la lista.
     void swap(int a, int b);
-    void shiftDown(int aux);
+
+    // Restaura la propiedad del heap desde un padre hacia abajo.
+    void shiftDown(int index);
+
 public:
-    Heap() {};
-    Heap(std::vector<T> list);
+    Heap() = default;
+    Heap(const std::vector<T>& list);
+
+    // Operaciones de la fila priorizada.
     void push(T data);
     T pop();
-    void print();
-    void printTree(int index, int space);
+    T top() const;
+    bool empty() const;
+    int size() const;
+
+    // Métodos para mostrar el contenido del heap.
+    void print() const;
+    void printTree(int index, int space) const;
 };
 
-// shiftdown
+// Construye el heap a partir de una lista.
 template <typename T>
-void Heap<T>::shiftDown(int aux) {
-    // obtenemos el ultimo parent
-    int lastParent = heap.size() / 2 - 1;
-    // iteramos mientras los hijos de aux sean padres
-    while (aux <= lastParent) {
-        // calculamos el índice de primer hijo
-        int first = aux * 2 + 1;
-        // validar si aux tiene 2 hijos o 1 hijo
-        // definimos una varibale para determinar cual hijo es mayor
-        int elder;
-        if (first == heap.size()-1) {
-            // tiene un hijo
-            elder = first;
-        } else {
-            // tiene dos hijos
-            // calculamos el 2do hijo
-            int second = aux * 2 + 2;
-            // validamos cual es que tiene mayor prioridad
-            elder = (heap[first] > heap[second]) ? first : second;
-        }
-        // comparamos si el más grande de los hijos es mayor a aux
-        if (heap[elder] > heap[aux]) {
-            // el mayor de los hijos es de mayor priodidad que el padre
-            swap(aux, elder);
-            // cambiamos el valor de aux igual a elder
-            aux = elder;
-        } else {
-            aux = lastParent+1;
-        }
-    }
-}
+Heap<T>::Heap(const std::vector<T>& list) : heap(list) {
+    // Se comienza desde el último padre y se avanza hacia la raíz.
+    int lastParent = static_cast<int>(heap.size() / 2) - 1;
 
-// constructor en base a una lista
-template <typename T>
-Heap<T>::Heap(std::vector<T> list) {
-    // actualizamos heap con el valor de list
-    heap = list;
-    // determinar cual es el último de los padres
-    int lastParent = heap.size() / 2 - 1;
-    // iteramos desde el último de los padres hasta el primero
-    int parent = lastParent;
-    while (parent >= 0) {
+    for (int parent = lastParent; parent >= 0; parent--) {
         shiftDown(parent);
-        // decrementamos el valor del indice del padre actual
-        parent--;
     }
 }
 
-// swap function to swap two elements in the heap
+// Intercambia dos valores del heap.
 template <typename T>
 void Heap<T>::swap(int a, int b) {
     T temp = heap[a];
@@ -76,70 +52,124 @@ void Heap<T>::swap(int a, int b) {
     heap[b] = temp;
 }
 
+// Mueve un valor hacia abajo hasta restaurar la propiedad de MaxHeap.
 template <typename T>
-T Heap<T>::pop() {
-    if (heap.size() > 0) {
-        T data = heap[0];
-        heap[0] = heap[heap.size()-1];
-        heap.pop_back();
-        shiftDown(0);
-        return data;
-    }
-    throw std::out_of_range("Heap is empty");
-}
+void Heap<T>::shiftDown(int index) {
+    int lastParent = static_cast<int>(heap.size() / 2) - 1;
 
-template <typename T>
-void Heap<T>::push(T data) {
-    // agrego el elemento al final de lista
-    heap.push_back(data);
-    // determino el índice del elemento agregado
-    int index = heap.size()-1;
-    // encuentro el indice del padre
-    int father = (index - 1) / 2;
-    // itero mientras el índice del padre sea mayor o igual a 0
-    while (father >= 0) {
-        // comparo si el valor del indice es mayor al valor del padre
-        if (heap[index] > heap[father]) {
-            // si es mayor
-            // intercambio los valores
-            swap(index, father);
-            // hago que el indice sea igual al padre
-            index = father;
-            // calculo el nuevo padre
-            father = (index - 1) / 2;
+    while (index <= lastParent) {
+        int firstChild = index * 2 + 1;
+        int largestChild = firstChild;
+        int secondChild = index * 2 + 2;
+
+        // Si existen dos hijos, selecciona el de mayor valor.
+        if (secondChild < static_cast<int>(heap.size()) &&
+            heap[secondChild] > heap[firstChild]) {
+            largestChild = secondChild;
+        }
+
+        // Si el hijo es mayor, se intercambia con el padre.
+        if (heap[largestChild] > heap[index]) {
+            swap(index, largestChild);
+            index = largestChild;
         } else {
-            // no es mayor
-            // me salgo de la función
-            return;
+            break;
         }
     }
 }
 
-// print function to print the elements of the heap
+// Agrega un dato y lo mueve hacia arriba si tiene mayor prioridad.
 template <typename T>
-void Heap<T>::print() {
-    for (int i = 0; i < heap.size(); i++) {
-        cout << heap[i] << " ";
+void Heap<T>::push(T data) {
+    heap.push_back(data);
+    int index = static_cast<int>(heap.size()) - 1;
+
+    while (index > 0) {
+        int father = (index - 1) / 2;
+
+        if (heap[index] > heap[father]) {
+            swap(index, father);
+            index = father;
+        } else {
+            break;
+        }
     }
-    cout << endl;
 }
 
-// print del tree
+// Elimina y regresa el valor de mayor prioridad.
 template <typename T>
-void Heap<T>::printTree(int index, int space) {
-    if (index >= heap.size()) {
+T Heap<T>::pop() {
+    if (empty()) {
+        throw std::out_of_range("El MaxHeap esta vacio");
+    }
+
+    T data = heap[0];
+
+    // Si solo queda un elemento, se elimina directamente.
+    if (heap.size() == 1) {
+        heap.pop_back();
+        return data;
+    }
+
+    // La última posición ocupa la raíz y luego se restaura el heap.
+    heap[0] = heap.back();
+    heap.pop_back();
+    shiftDown(0);
+
+    return data;
+}
+
+// Consulta el valor de mayor prioridad sin eliminarlo.
+template <typename T>
+T Heap<T>::top() const {
+    if (empty()) {
+        throw std::out_of_range("El MaxHeap esta vacio");
+    }
+
+    return heap[0];
+}
+
+// Indica si el heap no contiene elementos.
+template <typename T>
+bool Heap<T>::empty() const {
+    return heap.empty();
+}
+
+// Regresa la cantidad de elementos.
+template <typename T>
+int Heap<T>::size() const {
+    return static_cast<int>(heap.size());
+}
+
+// Imprime los elementos en el orden interno del heap.
+template <typename T>
+void Heap<T>::print() const {
+    for (const T& data : heap) {
+        std::cout << data << " ";
+    }
+    std::cout << std::endl;
+}
+
+// Imprime la estructura del heap como árbol.
+template <typename T>
+void Heap<T>::printTree(int index, int space) const {
+    if (index >= static_cast<int>(heap.size())) {
         return;
     }
+
     space += 5;
+
+    // Primero se imprime el hijo derecho para orientar el árbol.
     printTree(2 * index + 2, space);
-    cout << endl;
+
+    std::cout << std::endl;
     for (int i = 5; i < space; i++) {
-        cout << " ";
+        std::cout << " ";
     }
-    cout << heap[index] << "\n";
+    std::cout << heap[index] << std::endl;
+
+    // Después se imprime el hijo izquierdo.
     printTree(2 * index + 1, space);
 }
 
-
-
-#endif /* Heap_h */
+#endif

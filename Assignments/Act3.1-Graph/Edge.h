@@ -1,11 +1,15 @@
-# pragma once
-#include <string>
+#ifndef Edge_h
+#define Edge_h
 
-using namespace std;
-
+// Representa un arco dirigido entre dos vértices, con un peso.
+template <typename T>
 struct Edge {
-    string source;
-    string target;
+    T source;
+    T target;
     int weight;
-    Edge() : source(""), target(""), weight(0) {};
+
+    Edge(const T& source, const T& target, int weight)
+        : source(source), target(target), weight(weight) {}
 };
+
+#endif
