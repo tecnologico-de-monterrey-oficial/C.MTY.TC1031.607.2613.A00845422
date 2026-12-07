@@ -1,11 +1,23 @@
+#include <exception>
 #include <iostream>
 
-#include "City.h"
-#include "Route.h"
+#include "Application.h"
+#include "CsvLoader.h"
+#include "Graph.h"
 
 int main() {
-    std::cout << "Evidencia 4: rutas entre ciudades de Europa\n";
-    std::cout << "Proyecto inicial preparado.\n";
+    try {
+        const LoadResult loaded =
+            loadRoutes("data/EuropeCities2026.csv");
+        const Graph graph(loaded.routes);
+
+        runApplication(loaded, graph);
+    }
+    catch (const std::exception& error) {
+        std::cerr << "Error al iniciar la aplicacion: "
+                  << error.what() << '\n';
+        return 1;
+    }
 
     return 0;
 }
